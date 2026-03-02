@@ -71,6 +71,8 @@ using std::endl;
 #include "HPCCG.hpp"
 #include "mytimer.hpp"
 
+#include "nrm-benchmarks.h"
+
 #include <omp.h>
 
 #define MIN(X, Y) ((X) < (Y) ? (X) : (Y))
@@ -444,6 +446,7 @@ HPCCG_single(HPC_Sparse_Matrix * A,
     double * p = new double[ncol];  // In parallel case, A is rectangular
     double * Ap = new double[nrow];
 
+
     // compute block size
     Index_t n = nrow;
     BS = std::ceil((double)n / (double)T1);
@@ -650,6 +653,7 @@ HPCCG_single(HPC_Sparse_Matrix * A,
                 depend(in: rtrans)                                  \
                 depend(out: normr, continu)
             {
+		nrmb_send_progress(1.0);
                 niters = k;
                 normr = sqrt(rtrans);
                 continu = normr > tolerance;
@@ -774,6 +778,7 @@ HPCCG(HPC_Sparse_Matrix * A,
         double & normr,
         double * times)
 {
+    nrmb_init("hpcg");
     # pragma omp parallel default(shared)
     {
         # pragma omp single
@@ -781,5 +786,6 @@ HPCCG(HPC_Sparse_Matrix * A,
             HPCCG_single(A, b, x, max_iter, tolerance, niters, normr, times);
         }
     }
+    nrmb_finalize();
     return 0;
 }

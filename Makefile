@@ -76,13 +76,15 @@ omp-mpi: $(OMP_MPI_TARGET)
 # --------- OMP TASK ----------- #
 ##################################
 OMP_TASK_CXX=clang++
-OMP_TASK_CFLAGS=-Wall -Wextra -DUSING_OMP -fopenmp
-OMP_TASK_LDFLAGS=
-OMP_TASK_SRC=$(COMMON_SRC) omp-task/HPCCG.cpp
-OMP_TASK_OBJ=$(OMP_TASK_SRC:.cpp=.omp-task.o)
+OMP_TASK_CFLAGS=-Wall -Wextra -DUSING_OMP -fopenmp -Inrmb/ `pkg-config --cflags libnrm`
+OMP_TASK_LDFLAGS=-lnrm -lzmq `pkg-config --libs libnrm`
+OMP_TASK_SRC=$(COMMON_SRC) omp-task/HPCCG.cpp nrmb/utils.c
+OMP_TASK_OBJ=$(COMMON_SRC:.cpp=.omp-task.o) omp-task/HPCCG.omp-task.o nrmb/utils.o
 OMP_TASK_TARGET=hpccg-omp-task-$(OMP_TASK_CXX)
 
 %.omp-task.o: %.cpp
+	$(OMP_TASK_CXX) $(COMMON_CFLAGS) $(OMP_TASK_CFLAGS) -o $@ -c $<
+%.omp-task.o: %.c
 	$(OMP_TASK_CXX) $(COMMON_CFLAGS) $(OMP_TASK_CFLAGS) -o $@ -c $<
 
 $(OMP_TASK_TARGET): $(OMP_TASK_OBJ)
